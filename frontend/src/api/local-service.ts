@@ -1,5 +1,5 @@
 import { MODULE_BY_KEY } from '@/data/modules'
-import { allRows, listRows, resetRows, saveRows } from '@/data/local-store'
+import { allRows, ensureRows, listRows, saveRows } from '@/data/local-store'
 import type { ActionResult, EntryRow, ModuleMeta, OverviewResult, PageResult } from '@/data/types'
 import { domainFor } from '@/domain'
 
@@ -48,7 +48,7 @@ export function createEntry(key: string, values: Record<string, string>): Action
   return { ok: true, message: `${meta.entity}已登记` }
 }
 
-export function runAction(key: string, id: number, action: string): ActionResult {
+export async function runAction(key: string, id: number, action: string): Promise<ActionResult> {
   const meta = moduleMeta(key)
   const target = domainFor(key).actionTarget(action)
   if (!target) {
@@ -76,12 +76,18 @@ export function runAction(key: string, id: number, action: string): ActionResult
   const next = [...rows]
   next[index] = updated
   saveRows(key, next)
+  // 班组交接确认 = 接班员实际签收。对账/回执能力按需动态加载，不进入首屏入口。
+  // 重复提交已确认交接单不会重复生成回执；压力原记录的确认本身不在这里产生回执。
+  if (key === 'turnover' && action === '确认记录') {
+    const { confirmTurnoverReceipt } = await import('./turnover-service')
+    return confirmTurnoverReceipt(Number(rows[index].id))
+  }
   return { ok: true, message: `${meta.entity}已${action}，当前状态「${target}」` }
 }
 
-export function resetModule(key: string): PageResult {
-  resetRows(key)
-  return listEntries(key)
+/** 应用启动时先完成播种，之后所有列表读取都走同步缓存。 */
+export function bootstrapData(): Promise<Record<string, EntryRow[]>> {
+  return ensureRows()
 }
 
 function csvCell(value: unknown): string {

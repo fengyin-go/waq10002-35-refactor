@@ -3,11 +3,27 @@ import type { EntryRow } from '@/data/types'
 export const MODULE = 'turnover'
 export const ENTITY = '班组交接'
 export const NAME = '班组交接'
-export const OPERATION_TERM = "确认记录"
-export const FIELDS = ["交班人员", "接班人员", "交接地点", "登记编号", "负责人", "生效版本", "附注"]
-export const REQUIRED_FIELDS = ["交班人员", "接班人员", "交接地点"]
-export const STATUS_ORDER = ["草稿", "待确认", "已确认", "已撤回"]
-export const ACTION_RULES: Record<string, string> = {"确认记录": "已确认", "提交确认": "待确认", "撤回记录": "已撤回"}
+export const OPERATION_TERM = '确认记录'
+export const FIELDS = [
+  '交班人员',
+  '接班人员',
+  '交接地点',
+  '班次',
+  '交接区段',
+  '交接开始',
+  '交接结束',
+  '登记编号',
+  '负责人',
+  '生效版本',
+  '附注',
+]
+export const REQUIRED_FIELDS = ['交班人员', '接班人员', '交接地点', '班次', '交接区段', '交接开始', '交接结束']
+export const STATUS_ORDER = ['草稿', '待确认', '已确认', '已撤回']
+export const ACTION_RULES: Record<string, string> = {
+  确认记录: '已确认',
+  提交确认: '待确认',
+  撤回记录: '已撤回',
+}
 
 export function validate(values: Record<string, string>): string[] {
   return REQUIRED_FIELDS.filter((field) => !values[field]?.trim())

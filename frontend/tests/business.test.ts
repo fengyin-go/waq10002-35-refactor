@@ -1,13 +1,16 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { createEntry, listEntries, runAction, getOverview } from '@/api/local-service'
+import { createEntry, listEntries, runAction, getOverview, bootstrapData } from '@/api/local-service'
 import { resetRows } from '@/data/local-store'
 import { MODULES } from '@/data/modules'
 
 // 业务链路集成测试
 describe('跨模块业务约束', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     // 重置所有数据到 seed 状态
-    MODULES.forEach(m => resetRows(m.key))
+    await bootstrapData()
+    for (const m of MODULES) {
+      await resetRows(m.key)
+    }
   })
 
   it('seed 数据应正常加载', () => {
@@ -29,12 +32,12 @@ describe('跨模块业务约束', () => {
     expect(typeof overview).toBe('object')
   })
 
-  it('状态流转：草稿 → 提交确认 → 待确认', () => {
+  it('状态流转：草稿 → 提交确认 → 待确认', async () => {
     const firstModule = MODULES[0]
     const rows = listEntries(firstModule.key).items
     const draftRow = rows.find(r => r.status === '草稿')
     if (draftRow) {
-      const result = runAction(firstModule.key, Number(draftRow.id), '提交确认')
+      const result = await runAction(firstModule.key, Number(draftRow.id), '提交确认')
       expect(result.ok).toBe(true)
       const updated = listEntries(firstModule.key).items.find(r => Number(r.id) === Number(draftRow.id))
       expect(updated?.status).toBe('待确认')
@@ -43,12 +46,13 @@ describe('跨模块业务约束', () => {
 
   it('创建新记录并验证持久化', () => {
     const firstModule = MODULES[0]
+    const before = listEntries(firstModule.key).items.length
     const fields = firstModule.fields
     const values: Record<string, string> = {}
     fields.forEach(f => { values[f] = f + '-测试' })
     const result = createEntry(firstModule.key, values)
     expect(result.ok).toBe(true)
     const rows = listEntries(firstModule.key).items
-    expect(rows.length).toBeGreaterThan(3) // seed 有3条
+    expect(rows.length).toBe(before + 1)
   })
 })

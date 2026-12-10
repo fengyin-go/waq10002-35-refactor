@@ -19,7 +19,20 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    rollupOptions: { input: { app: 'index.html', desk: 'desk.html' } },
+    rollupOptions: {
+      input: { app: 'index.html', desk: 'desk.html' },
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/vue/') || id.includes('node_modules/@vue/') || id.includes('node_modules/vue-router/')) {
+            return 'vendor-vue'
+          }
+          // 示例数据体量大，且仅首次播种用到：单独成块，不压进入口。
+          if (id.includes('/src/data/seed.ts')) {
+            return 'seed-data'
+          }
+        },
+      },
+    },
     sourcemap: false,
   },
 })
